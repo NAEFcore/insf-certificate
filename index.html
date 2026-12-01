@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>INSF Certificate Auto-Generator</title>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+  @page { size: 297mm 210mm; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; }
+  body { font-family: Arial, sans-serif; background: #1e272e; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+
+  .panel {
+    width: 297mm; background: #fff; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.4); display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  }
+  .panel h3 { grid-column: span 4; font-size: 16px; color: #b71c1c; border-bottom: 2px solid #b71c1c; padding-bottom: 6px; }
+  .bg-row {
+    grid-column: span 4; background: #fff8e1; border: 1px dashed #ff8f00; padding: 8px 12px; border-radius: 5px;
+    display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: bold; color: #e65100;
+  }
+  .field { display: flex; flex-direction: column; font-size: 12px; }
+  .field label { font-weight: bold; margin-bottom: 3px; color: #333; }
+  .field input, .field select { padding: 6px 8px; border: 1px solid #bbb; border-radius: 4px; font-size: 13px; }
+  .num-group { display: flex; gap: 5px; }
+  .num-group input { width: 50%; }
+  .print-btn {
+    grid-column: span 4; padding: 12px; background: #b71c1c; color: #fff; font-size: 15px; font-weight: bold;
+    border: none; border-radius: 5px; cursor: pointer; margin-top: 5px;
+  }
+  .print-btn:hover { background: #8e0000; }
+
+  @media print {
+    body { background: none; padding: 0; display: block; }
+    .panel { display: none !important; }
+    .cert-canvas { box-shadow: none !important; margin: 0 !important; }
+  }
+
+  .cert-canvas {
+    position: relative; width: 297mm; height: 210mm; background: #fff;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6); overflow: hidden;
+  }
+  .bg-img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: fill; z-index: 1; }
+  .item { position: absolute; z-index: 50; }
+
+  #outPhoto { left: 11.3mm; top: 104mm; width: 24.4mm; height: 32.5mm; object-fit: cover; object-position: center top; display: none; }
+  #outLeftInfo { left: 11.2mm; top: 133.5mm; width: 37mm; height: 29mm; background: #fff; padding-top: 1.5mm; }
+  .lbl-award { font-family: Arial, sans-serif; font-size: 6pt; font-weight: bold; color: #777; margin-bottom: 1mm; }
+  #outName { font-family: Arial, sans-serif; font-size: 8.8pt; font-weight: bold; color: #111; margin-bottom: 1.5mm; }
+  .row-country { font-family: Arial, sans-serif; font-size: 7.5pt; font-weight: bold; color: #111; display: flex; align-items: center; gap: 1.5mm; }
+  #outFlag { width: 6.5mm; height: 4.5mm; object-fit: cover; border: 0.1mm solid #ccc; display: none; }
+
+  #outBranch { left: 41mm; top: 121mm; width: 53mm; height: 23mm; background: #fff; text-align: center; padding-top: 1mm; overflow: hidden; }
+  #outHq { font-family: 'Times New Roman', serif; font-size: 8.2pt; font-weight: bold; color: #8a6d3b; margin-bottom: 2mm; }
+  #outDir { font-family: 'Times New Roman', serif; font-size: 8.2pt; font-weight: bold; color: #111; }
+  .sign-crop-box { width: 31mm; height: 14mm; margin: 0.5mm auto 0; overflow: hidden; display: flex; justify-content: flex-start; }
+  #outSign { width: 34mm; height: 14mm; object-fit: contain; object-position: left center; mix-blend-mode: multiply; display: none; }
+
+  #outNoEn { left: 15mm; top: 155mm; width: 56mm; height: 16mm; background: #fff; font-family: 'Times New Roman', serif; font-size: 7.5pt; font-weight: bold; color: #111; text-align: center; line-height: 5.8mm; }
+  #outNoHj { position: absolute; z-index: 60; left: 109.5mm; top: 25.5mm; width: 13mm; height: 65mm; background: #f4efe2; writing-mode: vertical-rl; font-family: 'Noto Serif KR', serif; font-size: 12pt; font-weight: 700; letter-spacing: 2px; color: #111; display: flex; align-items: center; justify-content: center; }
+  #outDateHj { left: 170.2mm; top: 28.5mm; width: 10mm; height: 143mm; background: #f4efe2; box-shadow: 0 0 1.5mm 1mm #f4efe2; writing-mode: vertical-rl; font-family: 'Noto Serif KR', serif; font-size: 13pt; font-weight: 700; letter-spacing: 3px; color: #111; display: flex; align-items: center; justify-content: center; }
+  #outHonorMask { left: 239mm; top: 20mm; width: 13mm; height: 29mm; background: #f4efe2; box-shadow: 0 0 1.5mm 1mm #f4efe2; display: none; }
+  #outDan { left: 224.5mm; top: 23mm; width: 17mm; height: 51mm; background: #f4efe2; box-shadow: 0 0 1.5mm 1mm #f4efe2; writing-mode: vertical-rl; font-family: 'Noto Serif KR', serif; font-size: 31pt; font-weight: 900; letter-spacing: 4px; color: #111; display: flex; align-items: center; justify-content: center; }
+  #outScriptMask { left: 224.5mm; top: 75mm; width: 19.5mm; height: 120mm; background: #f4efe2; box-shadow: 0 0 2mm 1.5mm #f4efe2; }
+  #outScriptName { left: 237.5mm; top: 78mm; font-family: 'Alex Brush', cursive; font-size: 27pt; color: #111; transform: rotate(90deg); transform-origin: left top; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="panel">
+  <h3>INSF Certificate Auto-Generator Controller</h3>
+  <div class="bg-row">
+    <span>1. Background Template (Auto-loaded. Or choose a custom file):</span>
+    <input type="file" id="fBg" accept="image/*" onchange="loadPic(this, 'bgImg')">
+  </div>
+  <div class="field">
+    <label>Certificate Type (Honorary)</label>
+    <select id="selHonor" onchange="runUpdate()">
+      <option value="show">Honorary Certificate (Show 名譽)</option>
+      <option value="hide">Regular Certificate (Hide 名譽)</option>
+    </select>
+  </div>
+  <div class="field">
+    <label>Select Dan Rank (1st - 9th Dan)</label>
+    <select id="selDan" onchange="runUpdate()">
+      <option value="一段">一段 (1st Dan)</option>
+      <option value="二段">二段 (2nd Dan)</option>
+      <option value="三段">三段 (3rd Dan)</option>
+      <option value="四段">四段 (4th Dan)</option>
+      <option value="五段">五段 (5th Dan)</option>
+      <option value="六段">六段 (6th Dan)</option>
+      <option value="七段">七段 (7th Dan)</option>
+      <option value="八段" selected>八段 (8th Dan)</option>
+      <option value="九段">九段 (9th Dan)</option>
+    </select>
+  </div>
+  <div class="field"><label>Recipient Full Name</label><input type="text" id="txtName" value="Member Name" oninput="runUpdate()"></div>
+  <div class="field"><label>Country Name (UPPERCASE)</label><input type="text" id="txtCountry" value="COUNTRY NAME" oninput="runUpdate()"></div>
+  <div class="field"><label>Certificate No. (English)</label><input type="text" id="txtNoEn" value="INSF-DAN-2026-0001" oninput="runUpdate()"></div>
+  <div class="field">
+    <label>Hanja Cert. No. (Series / Number)</label>
+    <div class="num-group">
+      <input type="number" id="numSeries" value="1" min="1" placeholder="Series" oninput="runUpdate()">
+      <input type="number" id="numOrder" value="1" min="1" placeholder="Number" oninput="runUpdate()">
+    </div>
+  </div>
+  <div class="field"><label>Issue Date (Auto-converts to Hanja)</label><input type="date" id="dateIssue" value="2026-12-01" onchange="runUpdate()" oninput="runUpdate()"></div>
+  <div class="field"><label>National Headquarters / Branch</label><input type="text" id="txtHq" value="NATIONAL HEADQUARTERS" oninput="runUpdate()"></div>
+  <div class="field"><label>Branch President Title & Name</label><input type="text" id="txtDir" value="President, INSF Branch" oninput="runUpdate()"></div>
+  <div class="field"><label>Attach Recipient ID Photo</label><input type="file" id="fPhoto" accept="image/*" onchange="loadPic(this, 'outPhoto')"></div>
+  <div class="field"><label>Attach National Flag</label><input type="file" id="fFlag" accept="image/*" onchange="loadPic(this, 'outFlag')"></div>
+  <div class="field"><label>Attach President Signature (PNG)</label><input type="file" id="fSign" accept="image/*" onchange="loadPic(this, 'outSign')"></div>
+  <button class="print-btn" onclick="window.print()">Save as High-Res PDF / Print Now</button>
+</div>
+
+<div class="cert-canvas">
+  <img class="bg-img" id="bgImg" src="./template.jpeg" alt="Certificate Background">
+  <img class="item" id="outPhoto" src="" alt="">
+  <div class="item" id="outLeftInfo">
+    <div class="lbl-award">AWARDED TO</div>
+    <div id="outName">Member Name</div>
+    <div class="row-country"><span id="outCountry">COUNTRY NAME</span><img id="outFlag" src="" alt=""></div>
+  </div>
+  <div class="item" id="outBranch">
+    <div id="outHq">NATIONAL HEADQUARTERS</div>
+    <div id="outDir">President, INSF Branch</div>
+    <div class="sign-crop-box"><img id="outSign" src="" alt=""></div>
+  </div>
+  <div class="item" id="outNoEn">Certificate No. INSF-DAN-2026-0001</div>
+  <div class="item" id="outNoHj">第一次 第一號</div>
+  <div class="item" id="outDateHj">西紀 二〇二六年 十二月 一日</div>
+  <div class="item" id="outHonorMask"></div>
+  <div class="item" id="outDan">八段</div>
+  <div class="item" id="outScriptMask"></div>
+  <div class="item" id="outScriptName">Member Name</div>
+</div>
+
+<script>
+  var hD = '〇一二三四五六七八九';
+  function toHanja(n) {
+    n = parseInt(n, 10);
+    if (isNaN(n) || n <= 0) return '';
+    if (n < 10) return hD.charAt(n);
+    if (n < 100) { var t = Math.floor(n/10), o = n%10; return (t===1?'十':hD.charAt(t)+'十')+(o>0?hD.charAt(o):''); }
+    if (n < 1000) { var h = Math.floor(n/100), r = n%100; return (h===1?'百':hD.charAt(h)+'百')+(r>0?toHanja(r):''); }
+    var th = Math.floor(n/1000), r2 = n%1000;
+    return (th===1?'千':hD.charAt(th)+'千')+(r2>0?toHanja(r2):'');
+  }
+  function yHanja(s) {
+    var res = '';
+    for (var i = 0; i < s.length; i++) { var d = parseInt(s.charAt(i), 10); res += isNaN(d) ? s.charAt(i) : hD.charAt(d); }
+    return res;
+  }
+  function runUpdate() {
+    var name = document.getElementById('txtName').value;
+    document.getElementById('outName').innerText = name;
+    document.getElementById('outScriptName').innerText = name;
+    document.getElementById('outCountry').innerText = document.getElementById('txtCountry').value.toUpperCase();
+    document.getElementById('outNoEn').innerText = 'Certificate No. ' + document.getElementById('txtNoEn').value;
+    document.getElementById('outHq').innerText = document.getElementById('txtHq').value;
+    document.getElementById('outDir').innerText = document.getElementById('txtDir').value;
+    document.getElementById('outDan').innerText = document.getElementById('selDan').value;
+
+    var s = document.getElementById('numSeries').value, o = document.getElementById('numOrder').value;
+    document.getElementById('outNoHj').innerText = ((s?'第'+toHanja(s)+'次':'') + ' ' + (o?'第'+toHanja(o)+'號':'')).trim();
+
+    var dv = document.getElementById('dateIssue').value;
+    if (dv && dv.length === 10) {
+      document.getElementById('outDateHj').innerText = '西紀 ' + yHanja(dv.slice(0,4)) + '年 ' + toHanja(dv.slice(5,7)) + '月 ' + toHanja(dv.slice(8,10)) + '日';
+    }
+    document.getElementById('outHonorMask').style.display = (document.getElementById('selHonor').value === 'hide') ? 'block' : 'none';
+  }
+  function loadPic(inp, id) {
+    if (inp.files && inp.files.length > 0) {
+      var r = new FileReader();
+      r.onload = function(e) { var img = document.getElementById(id); img.src = e.target.result; img.style.display = 'block'; };
+      r.readAsDataURL(inp.files.item(0));
+    }
+  }
+  window.onload = runUpdate;
+</script>
+</body>
+</html>
